@@ -34,7 +34,9 @@ describe('authInterceptor', () => {
     expect(needsAuth(`${API_ROOT}/admin`, API_ROOT)).toBe(true);
     expect(needsAuth(`${API_ROOT}/admin/leads?page=1`, API_ROOT)).toBe(true);
     expect(needsAuth(`${API_ROOT}/auth/me`, API_ROOT)).toBe(true);
+    expect(needsAuth(`${API_ROOT}/leads/export?status=Novo`, API_ROOT)).toBe(true);
     expect(needsAuth(`${API_ROOT}/administrator`, API_ROOT)).toBe(false);
+    expect(needsAuth(`${API_ROOT}/leads`, API_ROOT)).toBe(false);
     expect(needsAuth(`${API_ROOT}/courses`, API_ROOT)).toBe(false);
     expect(needsAuth(`${API_ROOT}/auth/login`, API_ROOT)).toBe(false);
     expect(needsAuth(REFRESH, API_ROOT)).toBe(false);

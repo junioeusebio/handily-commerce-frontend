@@ -17,6 +17,7 @@ export type {
   AdminLead,
   AdminSummary,
   CourseUpsert,
+  LeadCsvExport,
   LeadPatch,
   LeadQuery,
   LeadStatus,
@@ -27,3 +28,4 @@ export type {
 } from './admin/admin.model';
 export { ADMIN_LIMITS, LEAD_STATUSES } from './admin/admin.model';
 export { AdminService } from './admin/admin.service';
+export { downloadBlob } from './admin/csv-download';
