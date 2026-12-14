@@ -1,16 +1,19 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { map, Observable } from 'rxjs';
 
 import { APP_ENVIRONMENT, resolveApiRoot } from '@core';
+import { filenameFromDisposition } from './csv-download';
 
 import type { Course } from '../course/course.model';
 import type {
   AdminLead,
   AdminSummary,
   CourseUpsert,
+  LeadCsvExport,
   LeadPatch,
   LeadQuery,
+  LeadStatus,
   Paged,
   Product,
   ProductUpsert,
@@ -43,6 +46,29 @@ export class AdminService {
       params = params.set('status', query.status);
     }
     return this.http.get<Paged<AdminLead>>(this.admin('leads'), { params });
+  }
+
+  /**
+   * `GET {apiRoot}/leads/export[?status=]` (BE #72): CSV dos leads, mais novos primeiro.
+   * O Bearer vem do `authInterceptor` (a rota é tratada como protegida lá).
+   */
+  exportCsv(status?: LeadStatus | null): Observable<LeadCsvExport> {
+    let params = new HttpParams();
+    if (status) {
+      params = params.set('status', status);
+    }
+    return this.http
+      .get(`${this.root}/leads/export`, {
+        params,
+        responseType: 'blob',
+        observe: 'response',
+      })
+      .pipe(
+        map((res) => ({
+          blob: res.body ?? new Blob([], { type: 'text/csv' }),
+          filename: filenameFromDisposition(res.headers.get('Content-Disposition')),
+        })),
+      );
   }
 
   lead(id: string): Observable<AdminLead> {

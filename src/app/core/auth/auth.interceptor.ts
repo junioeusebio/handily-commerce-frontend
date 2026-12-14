@@ -5,13 +5,14 @@ import { catchError, switchMap, throwError, type Observable } from 'rxjs';
 
 import { AuthService } from './auth.service';
 
-/** True para rotas que exigem Bearer: `{apiRoot}/admin/**` e `{apiRoot}/auth/me`. */
+/** True para rotas que exigem Bearer: `{apiRoot}/admin/**`, `{apiRoot}/auth/me` e o export CSV `{apiRoot}/leads/export`. */
 export function needsAuth(url: string, apiRoot: string): boolean {
   const path = url.split('?')[0];
   return (
     path === `${apiRoot}/admin` ||
     path.startsWith(`${apiRoot}/admin/`) ||
-    path === `${apiRoot}/auth/me`
+    path === `${apiRoot}/auth/me` ||
+    path === `${apiRoot}/leads/export`
   );
 }
 

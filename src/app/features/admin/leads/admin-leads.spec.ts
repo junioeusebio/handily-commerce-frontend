@@ -130,4 +130,86 @@ describe('AdminLeads', () => {
     list('page=1&pageSize=20', []);
     expect(c.confirmOpen()).toBe(false);
   });
+
+  describe('export CSV', () => {
+    const originalCreate = URL.createObjectURL;
+    const originalRevoke = URL.revokeObjectURL;
+    let click: ReturnType<typeof vi.spyOn>;
+    let downloaded: string[] = [];
+
+    beforeEach(() => {
+      downloaded = [];
+      URL.createObjectURL = vi.fn(() => 'blob:csv');
+      URL.revokeObjectURL = vi.fn();
+      click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+        this: HTMLAnchorElement,
+      ) {
+        downloaded.push(this.download);
+      });
+    });
+
+    afterEach(() => {
+      URL.createObjectURL = originalCreate;
+      URL.revokeObjectURL = originalRevoke;
+      click.mockRestore();
+    });
+
+    const btn = (el: HTMLElement) =>
+      el.querySelector<HTMLButtonElement>('[data-testid="export-csv"]')!;
+
+    it('downloads all leads and shows the loading state meanwhile', () => {
+      const { fixture, el } = setup();
+      list('page=1&pageSize=20', [lead('a')]);
+      fixture.detectChanges();
+      expect(btn(el).textContent?.trim()).toBe('Exportar CSV');
+      btn(el).click();
+      fixture.detectChanges();
+      expect(btn(el).disabled).toBe(true);
+      expect(btn(el).getAttribute('aria-busy')).toBe('true');
+      expect(btn(el).textContent?.trim()).toBe('Exportando…');
+      http.expectOne(`${API_ROOT}/leads/export`).flush(new Blob(['x']), {
+        headers: { 'Content-Disposition': 'attachment; filename=leads-20261214.csv' },
+      });
+      fixture.detectChanges();
+      expect(downloaded).toEqual(['leads-20261214.csv']);
+      expect(btn(el).disabled).toBe(false);
+      expect(el.querySelector('[data-testid="export-error"]')).toBeNull();
+    });
+
+    it('respects the active status filter', () => {
+      const { fixture, c, el } = setup();
+      list('page=1&pageSize=20', [lead('a')]);
+      c.filter('Descartado');
+      list('page=1&pageSize=20&status=Descartado', [lead('b', 'Descartado')]);
+      fixture.detectChanges();
+      btn(el).click();
+      c.exportCsv(); // segundo clique enquanto exporta é ignorado
+      http.expectOne(`${API_ROOT}/leads/export?status=Descartado`).flush(new Blob(['x']));
+      expect(downloaded).toHaveLength(1);
+      expect(downloaded[0]).toMatch(/^leads-\d{8}\.csv$/);
+    });
+
+    it('shows an accessible error in Portuguese when the export fails', () => {
+      const { fixture, el } = setup();
+      list('page=1&pageSize=20', [lead('a')]);
+      fixture.detectChanges();
+      btn(el).click();
+      http
+        .expectOne(`${API_ROOT}/leads/export`)
+        .flush(new Blob(['{}']), { status: 400, statusText: 'Bad Request' });
+      fixture.detectChanges();
+      const alert = el.querySelector('[data-testid="export-error"]');
+      expect(alert?.getAttribute('role')).toBe('alert');
+      expect(alert?.textContent).toContain('Não foi possível exportar os leads em CSV');
+      expect(downloaded).toEqual([]);
+      expect(btn(el).disabled).toBe(false);
+
+      // nova tentativa limpa o erro
+      btn(el).click();
+      fixture.detectChanges();
+      expect(el.querySelector('[data-testid="export-error"]')).toBeNull();
+      http.expectOne(`${API_ROOT}/leads/export`).flush(new Blob(['x']));
+      expect(downloaded).toHaveLength(1);
+    });
+  });
 });

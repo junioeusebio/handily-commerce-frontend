@@ -30,6 +30,12 @@ export interface Paged<T> {
   total: number;
 }
 
+/** CSV de leads pronto para download (`GET {apiRoot}/leads/export`). */
+export interface LeadCsvExport {
+  blob: Blob;
+  filename: string;
+}
+
 export interface LeadQuery {
   page: number;
   pageSize: number;

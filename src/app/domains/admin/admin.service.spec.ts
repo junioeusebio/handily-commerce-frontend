@@ -63,4 +63,37 @@ describe('AdminService', () => {
     api.deleteProduct('p1').subscribe();
     expect1('DELETE', `${API_ROOT}/admin/products/p1`);
   });
+
+  describe('exportCsv', () => {
+    const csv = () => new Blob(['nome;email'], { type: 'text/csv' });
+
+    it('requests the CSV as blob without status filter', () => {
+      let out: { blob: Blob; filename: string } | undefined;
+      api.exportCsv().subscribe((r) => (out = r));
+      const req = http.expectOne(`${API_ROOT}/leads/export`);
+      expect(req.request.method).toBe('GET');
+      expect(req.request.responseType).toBe('blob');
+      expect(req.request.params.keys()).toEqual([]);
+      req.flush(csv(), {
+        headers: { 'Content-Disposition': 'attachment; filename=leads-20261214.csv' },
+      });
+      expect(out?.filename).toBe('leads-20261214.csv');
+      expect(out?.blob.type).toBe('text/csv');
+    });
+
+    it('sends the status filter and falls back to today when the header is not exposed', () => {
+      let out: { filename: string } | undefined;
+      api.exportCsv('Contatado').subscribe((r) => (out = r));
+      const req = http.expectOne(`${API_ROOT}/leads/export?status=Contatado`);
+      req.flush(csv());
+      expect(out?.filename).toMatch(/^leads-\d{8}\.csv$/);
+    });
+
+    it('returns an empty blob when the body is null', () => {
+      let out: { blob: Blob } | undefined;
+      api.exportCsv(null).subscribe((r) => (out = r));
+      http.expectOne(`${API_ROOT}/leads/export`).flush(null);
+      expect(out?.blob.size).toBe(0);
+    });
+  });
 });

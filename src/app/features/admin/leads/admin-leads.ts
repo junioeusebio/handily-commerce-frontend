@@ -15,6 +15,7 @@ import { finalize } from 'rxjs';
 import {
   ADMIN_LIMITS,
   AdminService,
+  downloadBlob,
   LEAD_STATUSES,
   type AdminLead,
   type LeadStatus,
@@ -46,6 +47,9 @@ export class AdminLeads implements OnInit {
   protected readonly status = signal<LeadStatus | null>(null);
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
+
+  protected readonly exporting = signal(false);
+  protected readonly exportError = signal<string | null>(null);
 
   protected readonly totalPages = computed(() =>
     Math.max(1, Math.ceil(this.total() / LEADS_PAGE_SIZE)),
@@ -91,6 +95,26 @@ export class AdminLeads implements OnInit {
           this.error.set(errorMessage(err));
           this.loading.set(false);
         },
+      });
+  }
+
+  /** Baixa o CSV dos leads, respeitando o filtro de status ativo. */
+  protected exportCsv(): void {
+    if (this.exporting()) {
+      return;
+    }
+    this.exporting.set(true);
+    this.exportError.set(null);
+    this.api
+      .exportCsv(this.status())
+      .pipe(
+        finalize(() => this.exporting.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: ({ blob, filename }) => downloadBlob(blob, filename),
+        error: () =>
+          this.exportError.set('Não foi possível exportar os leads em CSV. Tente de novo.'),
       });
   }
 

@@ -1,19 +1,37 @@
 <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
   <h1 class="m-0 text-2xl font-bold">Leads</h1>
-  <label class="flex items-center gap-2 text-sm">
-    Status
-    <select
-      class="rounded-lg border border-slate-600 bg-slate-900 px-3 py-2 text-slate-100 focus-visible:outline-2 focus-visible:outline-emerald-400"
-      (change)="filter($any($event.target).value)"
-      data-testid="status-filter"
+  <div class="flex flex-wrap items-end gap-3">
+    <button
+      type="button"
+      class="rounded-full border border-emerald-400 px-4 py-2 text-sm font-semibold text-emerald-300 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
+      [disabled]="exporting()"
+      [attr.aria-busy]="exporting() ? 'true' : null"
+      (click)="exportCsv()"
+      data-testid="export-csv"
     >
-      <option value="">Todos</option>
-      @for (s of statuses; track s) {
-        <option [value]="s" [selected]="status() === s">{{ s }}</option>
-      }
-    </select>
-  </label>
+      {{ exporting() ? 'Exportando…' : 'Exportar CSV' }}
+    </button>
+    <label class="flex items-center gap-2 text-sm">
+      Status
+      <select
+        class="rounded-lg border border-slate-600 bg-slate-900 px-3 py-2 text-slate-100 focus-visible:outline-2 focus-visible:outline-emerald-400"
+        (change)="filter($any($event.target).value)"
+        data-testid="status-filter"
+      >
+        <option value="">Todos</option>
+        @for (s of statuses; track s) {
+          <option [value]="s" [selected]="status() === s">{{ s }}</option>
+        }
+      </select>
+    </label>
+  </div>
 </div>
+
+@if (exportError(); as msg) {
+  <p role="alert" class="mb-4 rounded-xl bg-red-950 p-4 text-red-200" data-testid="export-error">
+    {{ msg }}
+  </p>
+}
 
 @if (loading()) {
   <app-loading variant="skeleton-list" message="Carregando leads…" />
