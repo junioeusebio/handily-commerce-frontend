@@ -22,11 +22,21 @@ updates:
           - "zone.js"
       dev-dependencies:
         dependency-type: development
+        exclude-patterns:
+          - "@angular/*"
+          - "@angular-devkit/*"
+          - "@schematics/angular"
+          - "zone.js"
         update-types:
           - minor
           - patch
       production-dependencies:
         dependency-type: production
+        exclude-patterns:
+          - "@angular/*"
+          - "@angular-devkit/*"
+          - "@schematics/angular"
+          - "zone.js"
         update-types:
           - minor
           - patch
